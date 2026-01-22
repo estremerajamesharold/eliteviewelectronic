@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Manage About - Eliteview</title>
+    <link rel="icon" href="images/EES-favicon.png" type="img/x-icon">
+    <link rel="stylesheet" href="styles.css">
+    <link rel="stylesheet" href="admin-styles.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="setup.js"></script>
+    <!-- Firebase App (core) -->
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+    <!-- Firebase Firestore (database) -->
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+    <!-- Optional: Firebase Storage (for images/videos) -->
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-storage-compat.js"></script>
+    <!--Firebase Auth-->
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+</head>
+
+<body class="admin-page">
+    <header class="header">
+        <div class="container">
+            <div class="logo-container">
+                <a href="index.html" class="logo-link">
+                    <div class="logo-placeholder">
+                        <img src="images/EES-logo.png" alt="logo" id="img-logo">
+                    </div>
+                    <h1>Eliteview Electronics Solutions INC</h1>
+                </a>
+            </div>
+            <nav class="navbar">
+                <ul>
+                    <li><a href="admin-dashboard.html">Dashboard</a></li>
+                </ul>
+            </nav>
+        </div>
+    </header>
+
+    <main class="manage-page">
+        <div class="container">
+            <div class="page-header">
+                <h1>Manage About Us Content</h1>
+            </div>
+            <form id="aboutForm">
+                <!-- Overview -->
+                <div class="form-group">
+                    <label>Overview Text</label>
+                    <textarea id="overviewText" rows="4" required></textarea>
+                </div>
+                <div class="form-group">
+                    <label>Overview Image URL</label>
+                    <input type="url" id="overviewImage" placeholder="Image URL">
+                    <button type="button" class="btn-select-media" data-target="overviewImage">Select from Media
+                        Library</button>
+                    <img id="overviewImagePreview" src="" alt="Preview"
+                        style="max-width: 300px; margin-top: 10px; display: none;">
+                </div>
+
+                <!-- Mission -->
+                <div class="form-group">
+                    <label>Mission Text</label>
+                    <textarea id="missionText" rows="4" required></textarea>
+                </div>
+                <div class="form-group">
+                    <label>Mission Image URL</label>
+                    <input type="url" id="missionImage" placeholder="Image URL">
+                    <button type="button" class="btn-select-media" data-target="missionImage">Select from Media
+                        Library</button>
+                    <img id="overviewImagePreview" src="" alt="Preview"
+                        style="max-width: 300px; margin-top: 10px; display: none;">
+                </div>
+
+                <!-- Vision -->
+                <div class="form-group">
+                    <label>Vision Text</label>
+                    <textarea id="visionText" rows="4" required></textarea>
+                </div>
+                <div class="form-group">
+                    <label>Vision Image URL</label>
+                    <input type="url" id="visionImage" placeholder="Image URL">
+                    <button type="button" class="btn-select-media" data-target="visionImage">Select from Media
+                        Library</button>
+                    <img id="overviewImagePreview" src="" alt="Preview"
+                        style="max-width: 300px; margin-top: 10px; display: none;">
+                </div>
+
+                <!-- Contact -->
+                <h3>Contact Info</h3>
+                <div class="form-group">
+                    <label>Address</label>
+                    <textarea id="contactAddress" rows="2" required></textarea>
+                </div>
+                <div class="form-group">
+                    <label>Phone Numbers</label>
+                    <textarea id="contactPhone" rows="3" required></textarea>
+                </div>
+                <div class="form-group">
+                    <label>Email</label>
+                    <input type="email" id="contactEmail" required>
+                </div>
+                <div class="form-group">
+                    <label>Business Hours</label>
+                    <input type="text" id="contactHours" required>
+                </div>
+
+                <div class="form-actions">
+                    <button type="submit" class="btn-save">Save Changes</button>
+                    <button type="button" class="btn-cancel" onclick="window.location.reload()">Cancel</button>
+                </div>
+            </form>
+        </div>
+    </main>
+
+    <script src="script.js"></script>
+    <script src="admin-script.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const auth = checkAuth();
+            if (!auth || auth.role !== 'admin') {
+                alert('Admin access only.');
+                window.location.href = 'admin-dashboard.html';
+                return;
+            }
+
+            loadAboutContent();
+            // Initialize media pickers AFTER DOM is ready
+            if (typeof setupMediaPickers === 'function') {
+                setupMediaPickers();
+            }
+
+            document.getElementById('aboutForm').addEventListener('submit', saveAboutContent);
+        });
+
+        function loadAboutContent() {
+            const about = getSiteData().about || {};
+
+            // Text fields
+            document.getElementById('overviewText').value = about.overview || '';
+            document.getElementById('missionText').value = about.mission || '';
+            document.getElementById('visionText').value = about.vision || '';
+
+            // Contact
+            document.getElementById('contactAddress').value = about.contact?.address || '';
+            document.getElementById('contactPhone').value = about.contact?.phone || '';
+            document.getElementById('contactEmail').value = about.contact?.email || '';
+            document.getElementById('contactHours').value = about.contact?.hours || '';
+
+            // Images
+            const fields = ['overview', 'mission', 'vision'];
+            fields.forEach(field => {
+                const input = document.getElementById(`${field}Image`);
+                const preview = document.getElementById(`${field}ImagePreview`);
+                const url = about[`${field}Image`] || '';
+
+                if (input) input.value = url;
+                if (preview) {
+                    if (url) {
+                        preview.src = url;
+                        preview.style.display = 'block';
+                    } else {
+                        preview.style.display = 'none';
+                    }
+                }
+            });
+        }
+
+        function saveAboutContent(e) {
+            e.preventDefault();
+            const data = getSiteData();
+            data.about = {
+                overview: document.getElementById('overviewText').value,
+                mission: document.getElementById('missionText').value,
+                vision: document.getElementById('visionText').value,
+                contact: {
+                    address: document.getElementById('contactAddress').value,
+                    phone: document.getElementById('contactPhone').value,
+                    email: document.getElementById('contactEmail').value,
+                    hours: document.getElementById('contactHours').value
+                },
+                // ✅ Save all three images
+                overviewImage: document.getElementById('overviewImage').value || 'images/EES-officebuilding.jpg',
+                missionImage: document.getElementById('missionImage').value || 'images/mission.jpg',
+                visionImage: document.getElementById('visionImage').value || 'images/vision.png'
+            };
+            saveSiteData(data);
+            alert('About content updated!');
+        }
+    </script>
+</body>
+
+</html>

@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Manage Reviews - Eliteview</title>
+    <link rel="icon" href="images/EES-favicon.png" type="img/x-icon">
+    <link rel="stylesheet" href="styles.css">
+    <link rel="stylesheet" href="admin-styles.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="setup.js"></script>
+    <!-- Firebase App (core) -->
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+    <!-- Firebase Firestore (database) -->
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+    <!-- Optional: Firebase Storage (for images/videos) -->
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-storage-compat.js"></script>
+    <!--Firebase Auth-->
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+</head>
+
+<body class="admin-page">
+    <header class="header">
+        <div class="container">
+            <div class="logo-container">
+                <a href="index.html" class="logo-link">
+                    <div class="logo-placeholder">
+                        <img src="images/EES-logo.png" alt="logo" id="img-logo">
+                    </div>
+                    <h1>Eliteview Electronics Solutions INC</h1>
+                </a>
+            </div>
+            <nav class="navbar">
+                <ul>
+                    <li><a href="admin-dashboard.html">Dashboard</a></li>
+                </ul>
+            </nav>
+        </div>
+    </header>
+
+    <main class="manage-page">
+        <div class="container">
+            <div class="page-header">
+                <h1>Manage Reviews</h1>
+            </div>
+            <table class="products-table">
+                <thead>
+                    <tr>
+                        <th>Product</th>
+                        <th>Name</th>
+                        <th>Email</th>
+                        <th>Rating</th>
+                        <th>Comment</th>
+                        <th>Status</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody id="reviewsTableBody"></tbody>
+            </table>
+        </div>
+    </main>
+
+    <script src="script.js"></script>
+    <script src="admin-script.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const auth = checkAuth();
+            if (!auth) return;
+
+            // Both admin and employee can access
+            renderReviewsTable();
+        });
+
+        function renderReviewsTable() {
+            const data = getSiteData();
+            const reviews = data.reviews || [];
+            const products = data.products || [];
+
+            const getProductName = (id) => {
+                const p = products.find(p => p.id == id);
+                return p ? p.name : 'Unknown Product';
+            };
+
+            const table = document.getElementById('reviewsTableBody');
+            table.innerHTML = reviews.map(r => `
+    <tr>
+      <td>${getProductName(r.productId)}</td>
+      <td>${r.name}</td>
+      <td>${r.email}</td>
+      <td>${'★'.repeat(r.rating)}</td>
+      <td>${r.comment}</td>
+      <td><span class="status-${r.status}">${r.status}</span></td>
+      <td class="actions">
+        ${r.status === 'pending' ? `
+          <button class="btn-edit" onclick="approveReview(${r.id})">Approve</button>
+          <button class="btn-delete" onclick="deleteReview(${r.id})">Decline</button>
+        ` : '—'}
+      </td>
+    </tr>
+  `).join('');
+
+            // Add status styling
+            document.querySelectorAll('.status-pending').forEach(el => el.style.color = '#e74c3c');
+            document.querySelectorAll('.status-approved').forEach(el => el.style.color = '#27ae60');
+        }
+    </script>
+</body>
+
+</html>
